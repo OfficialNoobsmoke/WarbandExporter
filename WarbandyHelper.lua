@@ -45,13 +45,15 @@ local defaults = {
     char = {
         race = nil,
         class = nil,
-        weeklyCompleted = false,
-        dailyHeroic = nil,
+        lastUpdated = nil,
+        weeklyQuestCompletedAt = nil,
+        dailyHeroicCompletedAt = nil,
         savedInstances = {},
     },
-    global = {
-        nextPurge = 0,
-    }
+
+    realm = {
+        weeklyReset = nil,
+    },
 }
 
 -- =========================================
@@ -61,8 +63,7 @@ local defaults = {
 function Warbandy:OnInitialize()
     self.db = LibStub("AceDB-3.0"):New(
         "WarbandyHelperDB",
-        defaults,
-        true
+        defaults
     )
 
     self:RegisterChatCommand("warbandy", "SlashCommand")
@@ -81,11 +82,17 @@ end
 function Warbandy:SaveCharacterData()
     local db = self.db.char
 
-    local raceName = UnitRace("player")
-    local className = UnitClass("player")
+    self.db.global.version = DB_VERSION
+    db.lastUpdated = time()
+    db.race = UnitRace("player")
+    db.class = UnitClass("player")
 
-    db.race = raceName
-    db.class = className
+    local weeklyResetTimestamp = self:GetWeeklyResetTimestamp()
+    if weeklyResetTimestamp then
+        self.db.realm.weeklyReset = weeklyResetTimestamp
+    end
+
+    self.db.realm.dailyReset = time() + GetQuestResetTime()
 
     wipe(db.savedInstances)
 
@@ -96,6 +103,7 @@ function Warbandy:SaveCharacterData()
               difficulty,
               locked,
               extended,
+              instanceIDMostSig,
               isRaid,
               maxPlayers =
               GetSavedInstanceInfo(i)
@@ -103,7 +111,6 @@ function Warbandy:SaveCharacterData()
         table.insert(db.savedInstances, {
             name = name,
             id = id,
-            reset = reset,
             difficulty = difficulty,
             locked = locked,
             extended = extended,
@@ -117,19 +124,30 @@ function Warbandy:UpdateDailyHeroicForChar()
     local db = self.db.char
 
     if GetLFGDungeonRewards(262) then
-        local expireTime = time() + GetQuestResetTime()
-
-        db.dailyHeroic = expireTime
-
-        local global = self.db.global
-
-        if global.nextPurge == 0
-        or expireTime < global.nextPurge then
-            global.nextPurge = expireTime
-        end
+        db.dailyHeroicCompletedAt = time()
     else
-        db.dailyHeroic = nil
+        db.dailyHeroicCompletedAt = nil
     end
+end
+
+function Warbandy:GetWeeklyResetTimestamp()
+    for i = 1, GetNumSavedInstances() do
+        local name,
+              id,
+              reset,
+              difficulty,
+              locked,
+              extended,
+              instanceIDMostSig,
+              isRaid =
+              GetSavedInstanceInfo(i)
+
+        if isRaid then
+            return time() + reset
+        end
+    end
+
+    return nil
 end
 
 -- =========================================
@@ -145,15 +163,15 @@ function Warbandy:PLAYER_LOGOUT()
 end
 
 function Warbandy:QUEST_QUERY_COMPLETE()
-    local completed = {}
+    local completedQuests = {}
 
-    GetQuestsCompleted(completed)
+    GetQuestsCompleted(completedQuests)
 
-    self.db.char.weeklyCompleted = false
+    self.db.char.weeklyQuestCompletedAt = nil
 
     for questId = 24579, 24590 do
-        if completed[questId] then
-            self.db.char.weeklyCompleted = true
+        if completedQuests[questId] then
+            self.db.char.weeklyQuestCompletedAt = time()
             return
         end
     end
