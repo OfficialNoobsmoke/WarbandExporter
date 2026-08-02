@@ -115,6 +115,7 @@ function Warbandy:SaveCharacterData()
             locked = locked,
             extended = extended,
             isRaid = isRaid,
+            reset = reset,
             maxPlayers = maxPlayers,
         })
     end
