@@ -57,6 +57,7 @@ local defaults = {
         weeklyReset = nil,
     },
 }
+local isDebug = false
 
 -- =========================================
 -- Functions
@@ -71,6 +72,16 @@ function Warbandy:OnInitialize()
     self:RegisterChatCommand("warbandy", "SlashCommand")
 end
 
+function Warbandy:Print(...)
+    print("|cff33ff99WarbandyHelper|r:", ...)
+end
+
+function Warbandy:PrintDebug(...)
+    if isDebug then
+        print("|cffff5533WarbandyHelper|r:", ...)
+    end
+end
+
 function Warbandy:OnEnable()
     self:RegisterEvent("PLAYER_LOGOUT")
     self:RegisterEvent("LFG_COMPLETION_REWARD")
@@ -80,6 +91,7 @@ function Warbandy:OnEnable()
 end
 
 function Warbandy:SaveCharacterData()
+    self:PrintDebug("Saving character data.")
     local db = self.db.char
 
     self.db.global.version = DB_VERSION
@@ -92,9 +104,11 @@ function Warbandy:SaveCharacterData()
     local weeklyResetTimestamp = self:GetWeeklyResetTimestamp()
     if weeklyResetTimestamp then
         self.db.realm.weeklyReset = weeklyResetTimestamp
+        self:PrintDebug("Weekly reset: " .. self.db.realm.weeklyReset)
     end
 
     self.db.realm.dailyReset = time() + GetQuestResetTime()
+    self:PrintDebug("Daily reset: " .. self.db.realm.dailyReset)
 
     wipe(db.savedInstances)
 
@@ -121,6 +135,8 @@ function Warbandy:SaveCharacterData()
             maxPlayers = maxPlayers,
         })
     end
+
+    self:PrintDebug("Saved character data.")
 end
 
 function Warbandy:UpdateDailyHeroicForChar()
@@ -128,8 +144,7 @@ function Warbandy:UpdateDailyHeroicForChar()
 
     if GetLFGDungeonRewards(262) then
         db.dailyHeroicCompletedAt = time()
-    else
-        db.dailyHeroicCompletedAt = nil
+        self:PrintDebug("Daily heroic completed at: " .. db.dailyHeroicCompletedAt)
     end
 end
 
@@ -162,17 +177,15 @@ function Warbandy:PLAYER_LOGOUT()
 end
 
 hooksecurefunc("GetQuestReward", function(choice)
-    -- Quest reward has been accepted.
     local title = GetTitleText()
 
     for questId = 24579, 24590 do
-        if questId == questID then
-            print("Weekly Quest Completed")
+        if L[questId] == title then
             self.db.char.weeklyQuestCompletedAt = time()
+            self:PrintDebug("Weekly quest " .. title .. " completed.")
             return
         end
     end
-    print("GetQuestReward: ", title)
 end)
 
 function Warbandy:LFG_COMPLETION_REWARD()
