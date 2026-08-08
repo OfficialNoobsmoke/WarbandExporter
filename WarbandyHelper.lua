@@ -6,6 +6,8 @@ local CreateFrame = CreateFrame
 local UnitName = UnitName
 local GetRealmName = GetRealmName
 local UnitRace = UnitRace
+local UnitLevel = UnitLevel
+local UnitFactionGroup = UnitFactionGroup
 local UnitClass = UnitClass
 local GetNumSavedInstances = GetNumSavedInstances
 local GetSavedInstanceInfo = GetSavedInstanceInfo
@@ -28,7 +30,7 @@ local Warbandy = LibStub("AceAddon-3.0"):NewAddon(
     "AceEvent-3.0",
     "AceConsole-3.0"
 )
-
+local L = LibStub("AceLocale-3.0"):GetLocale("WarbandyHelper")
 -- =========================================
 -- Constants
 -- =========================================
@@ -70,9 +72,7 @@ function Warbandy:OnInitialize()
 end
 
 function Warbandy:OnEnable()
-    self:RegisterEvent("UPDATE_INSTANCE_INFO")
     self:RegisterEvent("PLAYER_LOGOUT")
-    self:RegisterEvent("QUEST_QUERY_COMPLETE")
     self:RegisterEvent("LFG_COMPLETION_REWARD")
     self:RegisterEvent("LFG_UPDATE_RANDOM_INFO")
 
@@ -85,6 +85,8 @@ function Warbandy:SaveCharacterData()
     self.db.global.version = DB_VERSION
     db.lastUpdated = time()
     db.race = UnitRace("player")
+    db.level = UnitLevel("player")
+    db.faction = UnitFactionGroup("player")
     db.class = UnitClass("player")
 
     local weeklyResetTimestamp = self:GetWeeklyResetTimestamp()
@@ -155,28 +157,23 @@ end
 -- Events
 -- =========================================
 
-function Warbandy:UPDATE_INSTANCE_INFO()
-    self:SaveCharacterData()
-end
-
 function Warbandy:PLAYER_LOGOUT()
     self:SaveCharacterData()
 end
 
-function Warbandy:QUEST_QUERY_COMPLETE()
-    local completedQuests = {}
-
-    GetQuestsCompleted(completedQuests)
-
-    self.db.char.weeklyQuestCompletedAt = nil
+hooksecurefunc("GetQuestReward", function(choice)
+    -- Quest reward has been accepted.
+    local title = GetTitleText()
 
     for questId = 24579, 24590 do
-        if completedQuests[questId] then
+        if questId == questID then
+            print("Weekly Quest Completed")
             self.db.char.weeklyQuestCompletedAt = time()
             return
         end
     end
-end
+    print("GetQuestReward: ", title)
+end)
 
 function Warbandy:LFG_COMPLETION_REWARD()
     RequestLFDPlayerLockInfo()
