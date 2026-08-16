@@ -15,8 +15,10 @@ local RequestRaidInfo = RequestRaidInfo
 local GetQuestsCompleted = GetQuestsCompleted
 local RequestLFDPlayerLockInfo = RequestLFDPlayerLockInfo
 local GetLFGDungeonRewards = GetLFGDungeonRewards
+local ReloadUI = ReloadUI
 local time = time
 local print = print
+local GetTitleText = GetTitleText
 local GetQuestResetTime = GetQuestResetTime
 local wipe = wipe
 local table = table
@@ -68,6 +70,18 @@ function Warbandy:OnInitialize()
         "WarbandyHelperDB",
         defaults
     )
+
+    hooksecurefunc("GetQuestReward", function(choice)
+        local title = GetTitleText()
+
+        for questId = 24579, 24590 do
+            if L[questId] == title then
+                self.db.char.weeklyQuestCompletedAt = time()
+                self:PrintDebug("Weekly quest " .. title .. " completed.")
+                return
+            end
+        end
+    end)
 
     self:RegisterChatCommand("warbandy", "SlashCommand")
 end
@@ -136,7 +150,7 @@ function Warbandy:SaveCharacterData()
         })
     end
 
-    self:PrintDebug("Saved character data.")
+    self:PrintDebug("Character data saved.")
 end
 
 function Warbandy:UpdateDailyHeroicForChar()
@@ -176,18 +190,6 @@ function Warbandy:PLAYER_LOGOUT()
     self:SaveCharacterData()
 end
 
-hooksecurefunc("GetQuestReward", function(choice)
-    local title = GetTitleText()
-
-    for questId = 24579, 24590 do
-        if L[questId] == title then
-            self.db.char.weeklyQuestCompletedAt = time()
-            self:PrintDebug("Weekly quest " .. title .. " completed.")
-            return
-        end
-    end
-end)
-
 function Warbandy:LFG_COMPLETION_REWARD()
     RequestLFDPlayerLockInfo()
 end
@@ -200,8 +202,16 @@ end
 -- Slash Commands
 -- =========================================
 
-function Warbandy:SlashCommand()
-    RequestRaidInfo()
-    self:SaveCharacterData()
-    self:Print("Data updated.")
+function Warbandy:SlashCommand(args)
+    if args == "debug" then
+        isDebug = not isDebug
+        self:Print("Debug mode " .. (isDebug and "enabled" or "disabled") .. ".")
+        return
+    elseif args == "update" then
+        ReloadUI()
+        return
+    else
+        self:Print("Usage: /warbandy [debug|update]")
+        return
+    end
 end

@@ -1,3 +1,6 @@
+local L = LibStub("AceLocale-3.0"):NewLocale("WarbandyHelper", "koKR")
+if not L then return end
+
 L[24579] = "살타리온을 없애라!"
 L[24580] = "아눕레칸을 없애라!"
 L[24581] = "역병술사 노스를 없애라!"

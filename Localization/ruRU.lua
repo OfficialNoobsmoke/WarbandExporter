@@ -1,3 +1,6 @@
+local L = LibStub("AceLocale-3.0"):NewLocale("WarbandyHelper", "ruRU")
+if not L then return end
+
 L[24579] = "Сартарион должен умереть!"
 L[24580] = "Ануб'Рекан должен умереть!"
 L[24581] = "Нот Чумной должен умереть!"

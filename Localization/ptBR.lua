@@ -1,3 +1,6 @@
+local L = LibStub("AceLocale-3.0"):NewLocale("WarbandyHelper", "ptBR")
+if not L then return end
+
 L[24579] = "Sartharion tem que morrer!"
 L[24580] = "Anub'Rekhan tem que morrer!"
 L[24581] = "Noth, o Pestífero, tem que morrer!"
